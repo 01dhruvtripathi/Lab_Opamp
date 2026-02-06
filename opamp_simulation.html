@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Op-Amp Lab Simulation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #00d4ff;
+            text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .panel h2 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+            border-bottom: 1px solid rgba(0, 212, 255, 0.3);
+            padding-bottom: 10px;
+        }
+
+        /* Circuit Diagram */
+        .circuit-container {
+            position: relative;
+            width: 100%;
+            height: 300px;
+            background: #fff;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .circuit-svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Oscilloscope */
+        .oscilloscope {
+            background: #0a0a0a;
+            border-radius: 10px;
+            padding: 15px;
+            border: 3px solid #333;
+        }
+
+        .scope-screen {
+            background: #001a00;
+            border-radius: 5px;
+            position: relative;
+            height: 250px;
+            border: 2px solid #004400;
+            overflow: hidden;
+        }
+
+        .scope-canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .scope-controls {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            padding: 10px;
+            background: #1a1a1a;
+            border-radius: 5px;
+        }
+
+        .scope-btn {
+            padding: 8px 15px;
+            background: #333;
+            border: 1px solid #555;
+            color: #0f0;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .scope-btn:hover {
+            background: #444;
+        }
+
+        .scope-btn.active {
+            background: #004400;
+            border-color: #0f0;
+        }
+
+        /* Controls Panel */
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .control-group {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #aaa;
+            font-size: 0.9em;
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            height: 8px;
+            -webkit-appearance: none;
+            background: #333;
+            border-radius: 4px;
+            outline: none;
+        }
+
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #00d4ff;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+        }
+
+        .control-value {
+            text-align: right;
+            color: #00d4ff;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .control-group select {
+            width: 100%;
+            padding: 10px;
+            background: #333;
+            border: 1px solid #555;
+            color: #fff;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        /* Readings Panel */
+        .readings {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .reading-box {
+            background: #000;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid #333;
+        }
+
+        .reading-label {
+            font-size: 0.8em;
+            color: #888;
+            margin-bottom: 5px;
+        }
+
+        .reading-value {
+            font-size: 1.4em;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+        }
+
+        .reading-value.input { color: #ffff00; }
+        .reading-value.output { color: #00ff00; }
+        .reading-value.gain { color: #ff6600; }
+        .reading-value.phase { color: #ff00ff; }
+        .reading-value.freq { color: #00ffff; }
+        .reading-value.power { color: #ff3333; }
+
+        /* Op-Amp Modes */
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .mode-btn {
+            padding: 10px 20px;
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid #00d4ff;
+            color: #00d4ff;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .mode-btn:hover {
+            background: rgba(0, 212, 255, 0.2);
+        }
+
+        .mode-btn.active {
+            background: #00d4ff;
+            color: #000;
+        }
+
+        /* Power Switch */
+        .power-switch {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .switch {
+            position: relative;
+            width: 60px;
+            height: 30px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #333;
+            transition: 0.4s;
+            border-radius: 30px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 22px;
+            width: 22px;
+            left: 4px;
+            bottom: 4px;
+            background-color: #fff;
+            transition: 0.4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #00ff00;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(30px);
+        }
+
+        .power-indicator {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #333;
+            border: 2px solid #555;
+            transition: all 0.3s;
+        }
+
+        .power-indicator.on {
+            background: #00ff00;
+            box-shadow: 0 0 15px #00ff00;
+        }
+
+        /* Full width panels */
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        /* Waveform Legend */
+        .legend {
+            display: flex;
+            gap: 20px;
+            margin-top: 10px;
+            justify-content: center;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 3px;
+        }
+
+        .legend-color.input { background: #ffff00; }
+        .legend-color.output { background: #00ff00; }
+
+        /* Formula Display */
+        .formula-box {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            margin-top: 10px;
+            border-left: 3px solid #00d4ff;
+        }
+
+        .formula-title {
+            color: #888;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .formula-content {
+            color: #fff;
+            font-size: 1.1em;
+        }
+
+        /* Responsive */
+        @media (max-width: 1000px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+            .controls-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔬 Op-Amp Laboratory Simulation</h1>
+
+        <div class="main-layout">
+            <!-- Circuit Diagram Panel -->
+            <div class="panel">
+                <h2>📐 Circuit Diagram</h2>
+                <div class="circuit-container">
+                    <svg class="circuit-svg" viewBox="0 0 500 280" id="circuitSvg">
+                        <!-- Background Grid -->
+                        <defs>
+                            <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#eee" stroke-width="0.5"/>
+                            </pattern>
+                        </defs>
+                        <rect width="100%" height="100%" fill="url(#grid)"/>
+                        
+                        <!-- Power Rails -->
+                        <text x="20" y="25" fill="#f00" font-size="12" font-weight="bold">+Vcc (<tspan id="vccLabel">9V</tspan>)</text>
+                        <line x1="20" y1="30" x2="80" y2="30" stroke="#f00" stroke-width="2"/>
+                        <line x1="50" y1="30" x2="50" y2="80" stroke="#f00" stroke-width="1.5"/>
+                        
+                        <text x="20" y="270" fill="#00f" font-size="12" font-weight="bold">-Vss (<tspan id="vssLabel">-9V</tspan>)</text>
+                        <line x1="20" y1="255" x2="80" y2="255" stroke="#00f" stroke-width="2"/>
+                        <line x1="50" y1="255" x2="50" y2="200" stroke="#00f" stroke-width="1.5"/>
+                        
+                        <!-- Input Signal Source -->
+                        <circle cx="30" cy="140" r="15" fill="none" stroke="#ff0" stroke-width="2"/>
+                        <path d="M 20 140 Q 25 130, 30 140 T 40 140" fill="none" stroke="#ff0" stroke-width="2"/>
+                        <text x="10" y="165" fill="#333" font-size="10">Vin</text>
+                        
+                        <!-- Input Resistor R1 -->
+                        <line x1="45" y1="140" x2="80" y2="140" stroke="#333" stroke-width="1.5"/>
+                        <rect x="80" y="135" width="40" height="10" fill="none" stroke="#333" stroke-width="1.5"/>
+                        <text x="85" y="155" fill="#333" font-size="10" id="r1Label">R1=10kΩ</text>
+                        
+                        <!-- Feedback Resistor Rf -->
+                        <line x1="180" y1="90" x2="180" y2="100" stroke="#333" stroke-width="1.5"/>
+                        <rect x="175" y="100" width="10" height="40" fill="none" stroke="#333" stroke-width="1.5"/>
+                        <line x1="180" y1="140" x2="180" y2="150" stroke="#333" stroke-width="1.5"/>
+                        <line x1="180" y1="90" x2="300" y2="90" stroke="#333" stroke-width="1.5"/>
+                        <line x1="300" y1="90" x2="300" y2="140" stroke="#333" stroke-width="1.5"/>
+                        <text x="155" y="130" fill="#333" font-size="10" id="rfLabel">Rf=27kΩ</text>
+                        
+                        <!-- Connection to Inverting Input -->
+                        <line x1="120" y1="140" x2="180" y2="140" stroke="#333" stroke-width="1.5"/>
+                        <circle cx="180" cy="140" r="3" fill="#333"/>
+                        <line x1="180" y1="140" x2="200" y2="140" stroke="#333" stroke-width="1.5"/>
+                        
+                        <!-- Op-Amp Triangle -->
+                        <polygon points="200,110 200,170 260,140" fill="#ffe6e6" stroke="#333" stroke-width="2"/>
+                        <text x="210" y="145" fill="#333" font-size="12" font-weight="bold" id="opampLabel">741</text>
+                        
+                        <!-- Input Labels -->
+                        <text x="202" y="125" fill="#333" font-size="10">−</text>
+                        <text x="202" y="160" fill="#333" font-size="10">+</text>
+                        
+                        <!-- Non-inverting input to ground -->
+                        <line x1="200" y1="155" x2="185" y2="155" stroke="#333" stroke-width="1.5"/>
+                        <line x1="185" y1="155" x2="185" y2="180" stroke="#333" stroke-width="1.5"/>
+                        <line x1="175" y1="180" x2="195" y2="180" stroke="#333" stroke-width="2"/>
+                        <line x1="178" y1="185" x2="192" y2="185" stroke="#333" stroke-width="1.5"/>
+                        <line x1="181" y1="190" x2="189" y2="190" stroke="#333" stroke-width="1"/>
+                        
+                        <!-- Power connections to Op-Amp -->
+                        <line x1="230" y1="110" x2="230" y2="80" stroke="#f00" stroke-width="1"/>
+                        <line x1="230" y1="80" x2="50" y2="80" stroke="#f00" stroke-width="1"/>
+                        <line x1="230" y1="170" x2="230" y2="200" stroke="#00f" stroke-width="1"/>
+                        <line x1="230" y1="200" x2="50" y2="200" stroke="#00f" stroke-width="1"/>
+                        
+                        <!-- Output -->
+                        <line x1="260" y1="140" x2="300" y2="140" stroke="#0a0" stroke-width="2"/>
+                        <circle cx="300" cy="140" r="3" fill="#0a0"/>
+                        
+                        <!-- Output Coupling Capacitor -->
+                        <line x1="300" y1="140" x2="330" y2="140" stroke="#0a0" stroke-width="1.5"/>
+                        <line x1="330" y1="125" x2="330" y2="155" stroke="#333" stroke-width="2"/>
+                        <line x1="338" y1="125" x2="338" y2="155" stroke="#333" stroke-width="2"/>
+                        <line x1="338" y1="140" x2="360" y2="140" stroke="#0a0" stroke-width="1.5"/>
+                        <text x="320" y="170" fill="#333" font-size="9">C1=0.01µF</text>
+                        
+                        <!-- Load Resistor -->
+                        <line x1="360" y1="140" x2="380" y2="140" stroke="#333" stroke-width="1.5"/>
+                        <rect x="380" y="135" width="30" height="10" fill="none" stroke="#333" stroke-width="1.5"/>
+                        <line x1="410" y1="140" x2="430" y2="140" stroke="#333" stroke-width="1.5"/>
+                        <line x1="430" y1="140" x2="430" y2="180" stroke="#333" stroke-width="1.5"/>
+                        <line x1="420" y1="180" x2="440" y2="180" stroke="#333" stroke-width="2"/>
+                        <line x1="423" y1="185" x2="437" y2="185" stroke="#333" stroke-width="1.5"/>
+                        <line x1="426" y1="190" x2="434" y2="190" stroke="#333" stroke-width="1"/>
+                        <text x="380" y="155" fill="#333" font-size="9">RL=1kΩ</text>
+                        
+                        <!-- Output Label -->
+                        <text x="440" y="145" fill="#0a0" font-size="12" font-weight="bold">Vout</text>
+                        
+                        <!-- Oscilloscope Icon -->
+                        <rect x="450" y="60" width="40" height="35" fill="#222" stroke="#0f0" stroke-width="1" rx="3"/>
+                        <rect x="455" y="65" width="30" height="20" fill="#001a00" stroke="#0f0" stroke-width="0.5"/>
+                        <path id="scopeWave" d="M 458 75 Q 463 65, 468 75 T 478 75" fill="none" stroke="#0f0" stroke-width="1"/>
+                        <text x="455" y="92" fill="#0f0" font-size="7">XSC1</text>
+                        <line x1="430" y1="140" x2="470" y2="140" stroke="#0a0" stroke-width="1" stroke-dasharray="3"/>
+                        <line x1="470" y1="140" x2="470" y2="95" stroke="#0a0" stroke-width="1" stroke-dasharray="3"/>
+                    </svg>
+                </div>
+                
+                <div class="formula-box">
+                    <div class="formula-title">Transfer Function:</div>
+                    <div class="formula-content" id="formulaDisplay">Vout = -(Rf/R1) × Vin = -2.7 × Vin</div>
+                </div>
+            </div>
+
+            <!-- Oscilloscope Panel -->
+            <div class="panel">
+                <h2>📟 Digital Oscilloscope</h2>
+                <div class="oscilloscope">
+                    <div class="scope-screen">
+                        <canvas id="scopeCanvas" class="scope-canvas"></canvas>
+                    </div>
+                    <div class="scope-controls">
+                        <button class="scope-btn active" onclick="setTimeDiv(1)">1ms/div</button>
+                        <button class="scope-btn" onclick="setTimeDiv(2)">2ms/div</button>
+                        <button class="scope-btn" onclick="setTimeDiv(5)">5ms/div</button>
+                        <button class="scope-btn" onclick="toggleChannel('input')">CH1</button>
+                        <button class="scope-btn active" onclick="toggleChannel('output')">CH2</button>
+                    </div>
+                    <div class="legend">
+                        <div class="legend-item">
+                            <div class="legend-color input"></div>
+                            <span>Input (CH1)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color output"></div>
+                            <span>Output (CH2)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls Panel -->
+            <div class="panel full-width">
+                <h2>🎛️ Control Panel</h2>
+                
+                <div class="power-switch">
+                    <span>Power:</span>
+                    <label class="switch">
+                        <input type="checkbox" id="powerSwitch" checked onchange="togglePower()">
+                        <span class="slider"></span>
+                    </label>
+                    <div class="power-indicator on" id="powerIndicator"></div>
+                    <span id="powerStatus">ON</span>
+                </div>
+
+                <div class="mode-selector">
+                    <button class="mode-btn active" onclick="setMode('inverting')">Inverting Amplifier</button>
+                    <button class="mode-btn" onclick="setMode('noninverting')">Non-Inverting Amplifier</button>
+                    <button class="mode-btn" onclick="setMode('buffer')">Voltage Follower</button>
+                    <button class="mode-btn" onclick="setMode('summing')">Summing Amplifier</button>
+                    <button class="mode-btn" onclick="setMode('differential')">Differential Amplifier</button>
+                </div>
+
+                <div class="controls-grid">
+                    <div class="control-group">
+                        <label>Input Voltage (Vin)</label>
+                        <input type="range" id="inputVoltage" min="0.1" max="3" step="0.1" value="1" oninput="updateParams()">
+                        <div class="control-value"><span id="vinValue">1.0</span> V (peak)</div>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Input Frequency</label>
+                        <input type="range" id="inputFreq" min="100" max="10000" step="100" value="1000" oninput="updateParams()">
+                        <div class="control-value"><span id="freqValue">1000</span> Hz</div>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Feedback Resistor (Rf)</label>
+                        <input type="range" id="rfValue" min="1" max="100" step="1" value="27" oninput="updateParams()">
+                        <div class="control-value"><span id="rfDisplay">27</span> kΩ</div>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Input Resistor (R1)</label>
+                        <input type="range" id="r1Value" min="1" max="50" step="1" value="10" oninput="updateParams()">
+                        <div class="control-value"><span id="r1Display">10</span> kΩ</div>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Power Supply Voltage</label>
+                        <input type="range" id="supplyVoltage" min="5" max="15" step="1" value="9" oninput="updateParams()">
+                        <div class="control-value">±<span id="supplyValue">9</span> V</div>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Waveform Type</label>
+                        <select id="waveType" onchange="updateParams()">
+                            <option value="sine">Sine Wave</option>
+                            <option value="square">Square Wave</option>
+                            <option value="triangle">Triangle Wave</option>
+                            <option value="sawtooth">Sawtooth Wave</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Readings -->
+                <div class="readings">
+                    <div class="reading-box">
+                        <div class="reading-label">Input Amplitude</div>
+                        <div class="reading-value input" id="inputReading">1.00 V</div>
+                    </div>
+                    <div class="reading-box">
+                        <div class="reading-label">Output Amplitude</div>
+                        <div class="reading-value output" id="outputReading">2.70 V</div>
+                    </div>
+                    <div class="reading-box">
+                        <div class="reading-label">Voltage Gain (Av)</div>
+                        <div class="reading-value gain" id="gainReading">-2.70</div>
+                    </div>
+                    <div class="reading-box">
+                        <div class="reading-label">Phase Shift</div>
+                        <div class="reading-value phase" id="phaseReading">180°</div>
+                    </div>
+                    <div class="reading-box">
+                        <div class="reading-label">Frequency</div>
+                        <div class="reading-value freq" id="freqReading">1.00 kHz</div>
+                    </div>
+                    <div class="reading-box">
+                        <div class="reading-label">Bandwidth</div>
+                        <div class="reading-value power" id="bwReading">~1 MHz</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global Variables
+        let canvas, ctx;
+        let animationId;
+        let time = 0;
+        let isPowered = true;
+        let currentMode = 'inverting';
+        let timeDiv = 1;
+        let showInput = true;
+        let showOutput = true;
+
+        // Circuit Parameters
+        let params = {
+            vin: 1.0,
+            freq: 1000,
+            rf: 27,
+            r1: 10,
+            supply: 9,
+            waveType: 'sine'
+        };
+
+        // Initialize
+        window.onload = function() {
+            canvas = document.getElementById('scopeCanvas');
+            ctx = canvas.getContext('2d');
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            updateParams();
+            animate();
+        };
+
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+        }
+
+        // Calculate Gain based on mode
+        function calculateGain() {
+            const rf = params.rf;
+            const r1 = params.r1;
+            
+            switch(currentMode) {
+                case 'inverting':
+                    return -(rf / r1);
+                case 'noninverting':
+                    return 1 + (rf / r1);
+                case 'buffer':
+                    return 1;
+                case 'summing':
+                    return -(rf / r1);
+                case 'differential':
+                    return rf / r1;
+                default:
+                    return -(rf / r1);
+            }
+        }
+
+        // Generate waveform value
+        function getWaveValue(t, type) {
+            const omega = 2 * Math.PI * params.freq;
+            switch(type) {
+                case 'sine':
+                    return Math.sin(omega * t);
+                case 'square':
+                    return Math.sign(Math.sin(omega * t));
+                case 'triangle':
+                    return 2 * Math.abs(2 * ((omega * t / (2 * Math.PI)) % 1) - 1) - 1;
+                case 'sawtooth':
+                    return 2 * ((omega * t / (2 * Math.PI)) % 1) - 1;
+                default:
+                    return Math.sin(omega * t);
+            }
+        }
+
+        // Draw oscilloscope
+        function drawScope() {
+            const width = canvas.width;
+            const height = canvas.height;
+            const centerY = height / 2;
+            
+            // Clear canvas
+            ctx.fillStyle = '#001a00';
+            ctx.fillRect(0, 0, width, height);
+            
+            // Draw grid
+            ctx.strokeStyle = '#003300';
+            ctx.lineWidth = 0.5;
+            
+            // Vertical lines
+            for(let x = 0; x < width; x += width/10) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, height);
+                ctx.stroke();
+            }
+            
+            // Horizontal lines
+            for(let y = 0; y < height; y += height/8) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+            }
+            
+            // Center lines
+            ctx.strokeStyle = '#006600';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, centerY);
+            ctx.lineTo(width, centerY);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(width/2, 0);
+            ctx.lineTo(width/2, height);
+            ctx.stroke();
+
+            if (!isPowered) {
+                ctx.fillStyle = '#333';
+                ctx.font = '20px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('POWER OFF', width/2, height/2);
+                return;
+            }
+
+            const gain = calculateGain();
+            const scale = height / (params.supply * 2.5);
+            const timeScale = timeDiv * 0.001;
+            const samplesPerPixel = (timeScale * 10) / width;
+
+            // Draw input waveform (Yellow)
+            if (showInput) {
+                ctx.strokeStyle = '#ffff00';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                
+                for(let x = 0; x < width; x++) {
+                    const t = time + (x * samplesPerPixel);
+                    const inputVal = params.vin * getWaveValue(t, params.waveType);
+                    const y = centerY - (inputVal * scale);
+                    
+                    if(x === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                ctx.stroke();
+            }
+
+            // Draw output waveform (Green)
+            if (showOutput) {
+                ctx.strokeStyle = '#00ff00';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                
+                for(let x = 0; x < width; x++) {
+                    const t = time + (x * samplesPerPixel);
+                    let inputVal = params.vin * getWaveValue(t, params.waveType);
+                    let outputVal = inputVal * gain;
+                    
+                    // Clipping at supply rails
+                    outputVal = Math.max(-params.supply + 1, Math.min(params.supply - 1, outputVal));
+                    
+                    const y = centerY - (outputVal * scale);
+                    
+                    if(x === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                ctx.stroke();
+            }
+
+            // Draw voltage scale
+            ctx.fillStyle = '#0f0';
+            ctx.font = '10px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText(`${params.supply}V`, 5, 15);
+            ctx.fillText(`-${params.supply}V`, 5, height - 5);
+            ctx.fillText('0V', 5, centerY - 5);
+        }
+
+        // Animation loop
+        function animate() {
+            time += 0.0001 / timeDiv;
+            drawScope();
+            animationId = requestAnimationFrame(animate);
+        }
+
+        // Update parameters
+        function updateParams() {
+            params.vin = parseFloat(document.getElementById('inputVoltage').value);
+            params.freq = parseInt(document.getElementById('inputFreq').value);
+            params.rf = parseInt(document.getElementById('rfValue').value);
+            params.r1 = parseInt(document.getElementById('r1Value').value);
+            params.supply = parseInt(document.getElementById('supplyVoltage').value);
+            params.waveType = document.getElementById('waveType').value;
+
+            // Update display values
+            document.getElementById('vinValue').textContent = params.vin.toFixed(1);
+            document.getElementById('freqValue').textContent = params.freq;
+            document.getElementById('rfDisplay').textContent = params.rf;
+            document.getElementById('r1Display').textContent = params.r1;
+            document.getElementById('supplyValue').textContent = params.supply;
+
+            // Update circuit labels
+            document.getElementById('rfLabel').textContent = `Rf=${params.rf}kΩ`;
+            document.getElementById('r1Label').textContent = `R1=${params.r1}kΩ`;
+            document.getElementById('vccLabel').textContent = `${params.supply}V`;
+            document.getElementById('vssLabel').textContent = `-${params.supply}V`;
+
+            // Calculate and display readings
+            const gain = calculateGain();
+            let outputVoltage = Math.abs(params.vin * gain);
+            const clipped = outputVoltage > (params.supply - 1);
+            if (clipped) {
+                outputVoltage = params.supply - 1;
+            }
+
+            document.getElementById('inputReading').textContent = params.vin.toFixed(2) + ' V';
+            document.getElementById('outputReading').textContent = outputVoltage.toFixed(2) + ' V' + (clipped ? ' (clipped)' : '');
+            document.getElementById('gainReading').textContent = gain.toFixed(2);
+            
+            // Phase shift depends on mode
+            let phase = currentMode === 'inverting' || currentMode === 'summing' ? '180°' : '0°';
+            document.getElementById('phaseReading').textContent = phase;
+            
+            document.getElementById('freqReading').textContent = (params.freq / 1000).toFixed(2) + ' kHz';
+            
+            // Approximate bandwidth (741 has ~1MHz GBW)
+            const bw = 1000000 / Math.abs(gain);
+            document.getElementById('bwReading').textContent = (bw / 1000).toFixed(0) + ' kHz';
+
+            // Update formula
+            updateFormula();
+        }
+
+        // Update formula display
+        function updateFormula() {
+            const gain = calculateGain();
+            let formula = '';
+            
+            switch(currentMode) {
+                case 'inverting':
+                    formula = `Vout = -(Rf/R1) × Vin = ${gain.toFixed(2)} × Vin`;
+                    break;
+                case 'noninverting':
+                    formula = `Vout = (1 + Rf/R1) × Vin = ${gain.toFixed(2)} × Vin`;
+                    break;
+                case 'buffer':
+                    formula = `Vout = Vin (Unity Gain Buffer)`;
+                    break;
+                case 'summing':
+                    formula = `Vout = -(Rf/R1) × (V1 + V2 + ...) = ${gain.toFixed(2)} × ΣVin`;
+                    break;
+                case 'differential':
+                    formula = `Vout = (Rf/R1) × (V2 - V1) = ${gain.toFixed(2)} × ΔV`;
+                    break;
+            }
+            
+            document.getElementById('formulaDisplay').textContent = formula;
+        }
+
+        // Set amplifier mode
+        function setMode(mode) {
+            currentMode = mode;
+            
+            // Update button states
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if(btn.textContent.toLowerCase().includes(mode.replace('noninverting', 'non-inverting'))) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            // Set active by matching
+            const modeMap = {
+                'inverting': 'Inverting Amplifier',
+                'noninverting': 'Non-Inverting Amplifier',
+                'buffer': 'Voltage Follower',
+                'summing': 'Summing Amplifier',
+                'differential': 'Differential Amplifier'
+            };
+            
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if(btn.textContent === modeMap[mode]) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            updateParams();
+        }
+
+        // Toggle power
+        function togglePower() {
+            isPowered = document.getElementById('powerSwitch').checked;
+            document.getElementById('powerIndicator').classList.toggle('on', isPowered);
+            document.getElementById('powerStatus').textContent = isPowered ? 'ON' : 'OFF';
+        }
+
+        // Set time division
+        function setTimeDiv(ms) {
+            timeDiv = ms;
+            document.querySelectorAll('.scope-controls .scope-btn').forEach((btn, index) => {
+                if(index < 3) {
+                    btn.classList.remove('active');
+                    if(btn.textContent === `${ms}ms/div`) {
+                        btn.classList.add('active');
+                    }
+                }
+            });
+        }
+
+        // Toggle channel visibility
+        function toggleChannel(channel) {
+            if(channel === 'input') {
+                showInput = !showInput;
+            } else {
+                showOutput = !showOutput;
+            }
+            
+            // Update button states
+            const btns = document.querySelectorAll('.scope-controls .scope-btn');
+            btns[3].classList.toggle('active', showInput);
+            btns[4].classList.toggle('active', showOutput);
+        }
+    </script>
+</body>
+</html>
